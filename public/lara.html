@@ -1,0 +1,70 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=robots content="noindex,nofollow"><meta name=referrer content=no-referrer><meta name=viewport content="width=device-width,initial-scale=1"><title>LARA · GraphikosX CRM</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f6f5;color:#173231;font:15px/1.5 system-ui;margin:auto;max-width:1080px;padding:4%}header,.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}header{justify-content:space-between;letter-spacing:2px}section,article{border:1px solid #dee6e4;padding:22px;border-radius:16px;background:white;margin:14px 0}h1{letter-spacing:-1px}h2,p{margin:4px 0 12px}input,textarea,select,button{background:white;border:1px solid #cedad7;font:inherit;padding:10px;border-radius:9px;color:inherit;max-width:100%}button{cursor:pointer;background:#114b46;color:white}button:disabled{opacity:.5}label{display:grid;gap:5px;flex:1;min-width:140px}small,label,summary{color:#526764}summary{cursor:pointer}textarea{width:100%}article{overflow-wrap:anywhere}#numbers{background:#102e36;color:white;padding:24px;border-radius:15px;justify-content:space-around}strong{display:block;font-size:25px;color:#b1f0ce}#login{max-width:480px;margin:6vh auto}#msg{color:#ac432b}#filter{flex:1}details{padding:10px 0}#who{letter-spacing:0} [hidden]{display:none!important}
+</style>
+<header><b>◈ LARA　 /　 GRAPHIKOSX</b><span id=who></span><button id=exit hidden>Sign out</button></header>
+<section id=login><small>SALES TEAM　 /　 INDIA</small><h1>Lead workspace</h1><form id=auth><label>Approved account<input type=email id=email required autocomplete=username></label><br><label>Password<input type=password id=pwd required autocomplete=current-password></label><p>Access requires an activated team account.</p><button>Sign in</button></form></section>
+<section id=activate hidden><small>GRAPHIKOSX　 /　 TEAM INVITATION</small><h1>Activate your account</h1><p>Create a separate LARA password. Never enter your email account password here.</p><form id=setup><label>New CRM password<input id=newpass type=password minlength=12 required autocomplete=new-password></label><br><label>Confirm password<input id=repeatpass type=password required autocomplete=new-password></label><p>Use 12 or more characters. Maximum 72 bytes.</p><button id=create>Activate account</button></form><p><a href="/lara.html">Already activated? Sign in</a></p></section>
+<p id=msg role=alert></p><main hidden id=app><h1>Sales pipeline</h1><div id=numbers class=row></div><section class=row><input id=filter placeholder="Search name or business"><select id=scope><option>All leads</option><option>Pending review</option><option>Due today or earlier</option></select><button id=reload>Refresh</button></section><div id=cards></div></main>
+<script>
+const $=id=>document.getElementById(id),root='https://fasaxlntsnliuxpabxrl.supabase.co',key='sb_publishable_3JdyBNkFwPxADqw_GfV2iw_l4wbcNuS'
+let invite=location.hash.slice(1)
+if(invite){
+history.replaceState(null,'',location.pathname)
+$('login').hidden=true;$('activate').hidden=false
+}
+$('setup').onsubmit=async e=>{
+e.preventDefault()
+let password=$('newpass').value
+if(password!==$('repeatpass').value||new TextEncoder().encode(password).length>72){$('msg').textContent='Check password length and make sure both passwords match.';return}
+$('create').disabled=true
+try{
+let r=await fetch(root+'/functions/v1/lara-activate',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({invite,password})})
+if(r.status!==201)throw Error(r.status===403?'This link is invalid, expired or already used. Contact Prakash if you cannot sign in.':'Activation failed. Please contact Prakash before trying again.')
+invite='';$('setup').reset();$('activate').hidden=true;$('login').hidden=false;$('msg').style.color='#14604a';$('msg').textContent='Activated. Sign in with your invited email and new CRM password.';$('email').focus()
+}catch(e){$('msg').textContent=e.message}finally{$('create').disabled=false}
+}
+let token='',me='',data=[],demo=false
+const day=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'}),cash=v=>'₹'+Number(v).toLocaleString('en-IN'),open=x=>!['won','lost','do_not_contact'].includes(x.status),due=x=>open(x)&&x.follow_up&&x.follow_up<=day()
+async function api(path,method='GET',body){
+let r=await fetch(root+path,{method,headers:{apikey:key,...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json',Prefer:'return=representation'},body:body&&JSON.stringify(body),cache:'no-store'})
+if(r.status===401&&token){location.reload();throw Error('Session expired')}if(!r.ok)throw Error('Request failed ('+r.status+'). Check login, permissions and inputs.');return r.json()}
+const error=e=>$('msg').textContent=e.message
+$('auth').onsubmit=async e=>{e.preventDefault();try{token='';let r=await api('/auth/v1/token?grant_type=password','POST',{email:$('email').value,password:$('pwd').value});token=r.access_token;await load();setTimeout(()=>location.reload(),3300000)}catch(e){error(e)}finally{$('pwd').value=''}}
+$('exit').onclick=async()=>{if(token)await fetch(root+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+token}}).catch(()=>{});location.reload()}
+async function load(){
+$('msg').textContent=''
+if(!demo){$('cards').replaceChildren();$('numbers').replaceChildren();data=[];me=(await api('/rest/v1/lara_members?select=person'))[0]?.person;if(!me)throw Error('Account inactive. Contact Prakash.');let part;do{part=await api('/rest/v1/lara_inbox?select=*&order=received_at.desc,id&limit=200&offset='+data.length);data.push(...part)}while(part.length===200)}
+if(me==='Prakash'&&$('scope').options.length===3)for(let person of ['Nancy','Soumya','Kavya','Prakash'])$('scope').add(new Option(person,person));$('login').hidden=true;$('app').hidden=false;$('exit').hidden=false;$('who').textContent=(demo?'DEMO · ':'')+me;draw()}
+$('reload').onclick=()=>load().catch(error)
+function add(p,t,s){let a=document.createElement(t);a.textContent=s;p.append(a);return a}
+function draw(){
+let n=$('numbers'),list=$('cards'),s=$('scope').value,q=$('filter').value.toLowerCase();list.replaceChildren();n.replaceChildren()
+for(let [k,v] of [['Review',data.filter(x=>!x.assigned_to).length],['Open',data.filter(open).length],['Follow-ups due',data.filter(due).length],['Won · all time',cash(data.reduce((a,x)=>a+(x.status==='won'?Number(x.deal_inr):0),0))]])add(add(n,'div',k),'strong',v)
+for(let x of data){
+if(!JSON.stringify(x.payload).toLowerCase().includes(q)||!(s==='All leads'||s===x.assigned_to||s==='Pending review'&&!x.assigned_to||s.startsWith('Due')&&due(x)))continue
+let a=add(list,'article',''),p=x.payload
+add(a,'small',[x.assigned_to||'Founder review',x.status,x.received_at&&new Date(x.received_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})].filter(Boolean).join(' · '))
+add(a,'h2',p.businessName);add(a,'p',[p.name,p.whatsapp,p.email,p.industry].filter(Boolean).join(' · '))
+let details=add(a,'details','');add(details,'summary','Full enquiry');for(let [k,v] of Object.entries(p))if(v)add(details,'div',k+' · '+(typeof v==='object'?JSON.stringify(v):v))
+if(!x.assigned_to){let reps=['Nancy','Soumya','Kavya'],counts=reps.map(r=>data.filter(y=>open(y)&&y.assigned_to===r).length),low=reps.filter((r,i)=>counts[i]===Math.min(...counts));add(a,'p',reps.map((r,i)=>r+' '+counts[i]+' open').join(' · ')+' · '+(low.length===3?'Equal workload':'Lowest workload: '+low.join(' / ')))}
+let row=add(a,'div','');row.className='row'
+function field(title,value,options){let el=add(add(row,'label',title),Array.isArray(options)?'select':'input','');if(Array.isArray(options))for(let o of options)el.add(new Option(o||'Hold',o));else el.type=options;el.value=value??'';return el}
+let owner=field('Owner',x.assigned_to,me==='Prakash'?['','Prakash','Nancy','Soumya','Kavya']:[me]);owner.disabled=me!=='Prakash'
+let stage=field('Stage',x.status,['pending_review','assigned','contacted','meeting','proposal','won','lost','do_not_contact'])
+owner.onchange=()=>stage.value=owner.value?'assigned':'pending_review'
+let when=field('Next follow-up',x.follow_up,'date'),value=field('Deal ₹',x.deal_inr,'number'),note=add(add(a,'label','Latest note'),'textarea','');note.value=x.note||'';note.maxLength=1500
+let h=add(a,'details','');add(h,'summary','Activity history · '+x.history.length)
+for(let e of [...x.history].reverse())add(h,'p',[new Date(e.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),e.by,e.owner,e.stage,e.next,e.amount!=null?cash(e.amount):'',e.note].filter(Boolean).join(' · '))
+let b=add(a,'button','Save changes');b.onclick=async()=>{try{
+let edit={assigned_to:owner.value||null,status:stage.value,follow_up:when.value||null,deal_inr:value.value?Number(value.value):null,note:note.value}
+if(Boolean(edit.assigned_to)===(edit.status==='pending_review')||edit.deal_inr<0||edit.status==='won'&&!edit.deal_inr)throw Error('Check owner, stage and deal value.')
+if(edit.assigned_to!==x.assigned_to&&!confirm('Confirm owner change to '+(edit.assigned_to||'Founder review')+'?'))return
+b.disabled=true
+if(demo){Object.assign(x,edit);x.history.push({by:me,at:new Date(),stage:x.status,note:x.note,owner:x.assigned_to,next:x.follow_up,amount:x.deal_inr})}
+else {let saved=await api('/rest/v1/lara_inbox?id=eq.'+x.id+'&revision=eq.'+x.revision,'PATCH',edit);if(!saved.length)throw Error('Record changed. Refresh before editing.')}
+await load()
+}catch(e){alert(e.message)}finally{b.disabled=false}}}
+if(!list.children.length)add(list,'p','No matching leads.')}
+$('scope').onchange=draw;$('filter').oninput=draw
+</script></html>
