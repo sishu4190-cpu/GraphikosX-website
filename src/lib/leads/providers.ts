@@ -84,9 +84,15 @@ const webhookProvider: LeadProvider = {
   async deliver(lead) {
     const url = process.env.LEAD_WEBHOOK_URL;
     if (!url) return; // isConfigured() guards real calls; this is just a type-safety fallback
+    const secret = process.env.LARA_WEBHOOK_SECRET;
+    const endpoint = new URL(url);
+    const laraHost = "fasaxlntsnliuxpabxrl.supabase.co";
+    if (secret && endpoint.href !== "https://" + laraHost + "/functions/v1/lara-intake") throw new Error("Unexpected LARA destination");
+    if (endpoint.hostname === laraHost && !secret) throw new Error("Missing LARA secret");
     const res = await fetch(url, {
+      redirect: "error",
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(secret ? { "x-lara-secret": secret } : {}) },
       body: JSON.stringify(lead),
       signal: AbortSignal.timeout(8000),
     });
