@@ -61,6 +61,15 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders,
       },
+      {
+        source: "/lara.html",
+        headers: [
+          { key: "Content-Security-Policy", value: "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://fasaxlntsnliuxpabxrl.supabase.co; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
     ];
   },
   // Phase 3: "hospitality" (Cafes & Restaurants) was retired in favor of a
