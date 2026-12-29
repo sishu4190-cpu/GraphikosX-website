@@ -64,7 +64,7 @@ const nextConfig: NextConfig = {
       {
         source: "/lara.html",
         headers: [
-          { key: "Content-Security-Policy", value: "default-src 'none'; img-src https://www.graphikosx.in/brand/graphikosx-logo.png; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://fasaxlntsnliuxpabxrl.supabase.co https://maps.mail.ru/osm/tools/overpass/api/interpreter https://overpass.private.coffee/api/interpreter https://cdn.jsdelivr.net/npm/cities.json@latest/cities.json https://www.googleapis.com/pagespeedonline/v5/runPagespeed; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
+          { key: "Content-Security-Policy", value: "default-src 'none'; worker-src 'self'; img-src https://www.graphikosx.in/brand/graphikosx-logo.png; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://fasaxlntsnliuxpabxrl.supabase.co https://maps.mail.ru/osm/tools/overpass/api/interpreter https://overpass.private.coffee/api/interpreter https://cdn.jsdelivr.net/npm/cities.json@latest/cities.json https://www.googleapis.com/pagespeedonline/v5/runPagespeed; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
           { key: "Cache-Control", value: "private, no-store" },
