@@ -62,6 +62,15 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
+        source: "/lara-team.html",
+        headers: [
+          { key: "Content-Security-Policy", value: "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://fasaxlntsnliuxpabxrl.supabase.co; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
+      {
         source: "/lara.html",
         headers: [
           { key: "Content-Security-Policy", value: "default-src 'none'; img-src https://www.graphikosx.in/brand/graphikosx-logo.png; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://fasaxlntsnliuxpabxrl.supabase.co; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" },
